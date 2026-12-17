@@ -492,7 +492,7 @@ function renderSettings(){
   <div class="panel"><h2 style="margin-top:4px">Programme</h2>
     <p class="muted small">${PROG.length ? `${PROG.length} listings, ${venues().length} venues.<br>Source: ${esc(META.source||'unknown')}${META.loaded ? ` · loaded ${fmtDay(META.loaded)} ${fmtTime(META.loaded)}` : ''}` : 'Nothing loaded yet.'}</p>
     <label class="toggle">Replace current programme when importing<input type="checkbox" id="sReplace" checked></label>
-    <div class="btns"><button class="btn" data-action="importFile">Import file…</button><button class="btn alt" data-action="sample">Load sample data</button></div>
+    <div class="btns"><button class="btn" data-action="bundled">Check for programme update</button><button class="btn alt" data-action="importFile">Import file…</button><button class="btn alt" data-action="sample">Load sample data</button></div>
     <details><summary class="muted">Or paste programme text</summary>
       <textarea id="paste" placeholder="Paste CSV (with a header row) or JSON here"></textarea>
       <div class="btns"><button class="btn sm" data-action="importPaste">Import pasted text</button></div></details>
@@ -686,6 +686,7 @@ document.addEventListener('click', e => {
     case 'icsAll': { const list = [...FAVS].map(id => BYID.get(id)).filter(a => a && a.end > now()).sort((a,b) => a.start - b.start); if (!list.length) { toast('No upcoming acts in your plan'); break; } offerFile(buildICS(list), 'woodford-my-plan.ics', 'text/calendar', `Add ${list.length} acts to Calendar`); break; }
     case 'shareFile': navigator.share({files:[pendingFile], title:pendingFile.name}).catch(() => {}); break;
     case 'downloadFile': downloadPending(); break;
+    case 'bundled': loadBundled(true); break;
     case 'importFile': $('#fileProg').click(); break;
     case 'importPaste': doImport($('#paste').value, 'Pasted text'); break;
     case 'backup': offerFile(makeBackup(), 'woodford-planner-backup.json', 'application/json', 'Backup file ready'); break;
@@ -748,11 +749,29 @@ function shrinkImage(file){ // keep big enough to read, small enough to store
   });
 }
 
+/* ---------------- published programme (programme.json next to this page) ---------------- */
+async function loadBundled(manual){
+  if (!location.protocol.startsWith('http')) { if (manual) toast('Only works when the app is opened from its web address'); return; }
+  // never overwrite a programme the user imported themselves, unless they ask
+  if (!manual && PROG.length && !META.bundled && !META.sample) return;
+  try {
+    const r = await fetch('programme.json', {cache:'no-cache'});
+    if (!r.ok) { if (manual) toast('No programme has been published yet'); return; }
+    const text = await r.text(); const data = JSON.parse(text);
+    const ver = String(data.version || data.updated || text.length);
+    if (!manual && META.bundled && META.version === ver) return;
+    const msg = applyImport(parseAny(text, 'programme.json'), 'Published programme' + (data.updated ? ' (updated ' + data.updated + ')' : ''), true);
+    META.bundled = true; META.version = ver; save(K.meta, META);
+    toast(manual ? msg : 'Programme updated'); render();
+  } catch(e) { if (manual) toast('Could not get the programme – no signal?'); }
+}
+
 /* ---------------- start-up ---------------- */
 (async function init(){
   const h = location.hash.slice(1); if (['now','search','plan','map','settings'].includes(h)) TAB = h;
   MAPIMG = await idbGet('map');
   render();
+  loadBundled(false);
   checkReminders();
   setInterval(() => { checkReminders(); renderClock(); }, 15000);
   setInterval(() => { if (TAB === 'now' && !$('#sheet').classList.contains('open')) { const y = scrollY; render(); scrollTo(0, y); } }, 60000);
