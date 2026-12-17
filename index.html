@@ -185,6 +185,8 @@ function categories(){ return [...new Set(PROG.flatMap(catsOf))].sort((a,b)=>a.l
 const catOk = (a, c) => !c || catsOf(a).includes(c);
 const ALLDAY_MS = 6*3600e3; // drop-in spaces and installations open for 6+ hours
 const isAllDay = a => a.end - a.start >= ALLDAY_MS;
+const PLAYLIST = 'https://open.spotify.com/playlist/2C7IrR23TB6C0C4GIeaMlN'; // festival's official 2026/27 playlist
+const playlistLink = () => `<a class="lk" style="margin:0" href="${PLAYLIST}" target="_blank" rel="noopener">🎧 Official festival playlist on Spotify ↗</a>`;
 const LISTEN = {spotify:['🎧','Spotify'], website:['🌐','Website'], youtube:['▶','YouTube'], soundcloud:['🎧','SoundCloud']};
 const listenLabel = l => (LISTEN[l.kind] || LISTEN.website);
 function catSelect(id, cur){ const cs = categories(); if (cur && !cs.includes(cur)) cs.unshift(cur);
@@ -426,7 +428,7 @@ function renderNow(){
     if (a.start !== last) { h += `<h3>${fmtTime(a.start)} · in ${rel(a.start - t)}</h3>`; last = a.start; }
     h += card(a);
   });
-  return h;
+  return h + `<p style="margin:20px 2px 4px">${playlistLink()}</p>`;
 }
 
 function renderSearch(){
@@ -440,6 +442,7 @@ function renderSearch(){
       ${catSelect('scat', SQ.cat)}
       <div class="chips"><button class="chip ${S.hideAllDay?'on':''}" data-action="allDay">${S.hideAllDay ? '✓ Hiding all-day' : 'Hide all-day'}</button></div>
     </div>
+    <p style="margin:4px 2px 8px">${playlistLink()}</p>
     <div id="results"></div>`;
 }
 function renderResults(){
