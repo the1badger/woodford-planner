@@ -95,6 +95,11 @@ textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 .placing .mapinner{cursor:crosshair}
 .placing .mapwrap{outline:3px dashed var(--accent2)}
 .small{font-size:12.5px}
+.lk{display:inline-block;margin-left:6px;font-size:12px;font-weight:600;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:1px 8px;text-decoration:none;white-space:nowrap}
+@media (prefers-color-scheme:dark){.lk{color:#7fd197}}
+.catsel{margin:2px 0 6px}
+.listen{margin:6px 0 4px}
+.listen .btn{margin:0 6px 6px 0}
 a{color:var(--accent2)}
 </style>
 </head>
@@ -133,7 +138,7 @@ const K = {prog:'wfp.programme', meta:'wfp.meta', favs:'wfp.favs', settings:'wfp
 const load = (k,d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e) { return d; } };
 const save = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) { toast('Phone storage is full – could not save'); } };
 
-let S = Object.assign({lead:15, windowH:2, alerts:true, sound:true, nowFavOnly:false, previewOn:false, previewAt:null, previewReal:null, mapZoom:1.5}, load(K.settings,{}));
+let S = Object.assign({lead:15, windowH:2, alerts:true, sound:true, nowFavOnly:false, hideAllDay:true, nowCat:'', previewOn:false, previewAt:null, previewReal:null, mapZoom:1.5}, load(K.settings,{}));
 let PROG = load(K.prog, []);
 let META = load(K.meta, {source:null, loaded:null, sample:false});
 let FAVS = new Set(load(K.favs, []));
@@ -142,7 +147,7 @@ let FIRED = load(K.fired, {});
 let BYID = new Map();
 let MAPIMG = null;
 let TAB = 'now';
-let SQ = {q:'', day:'', venue:'', mode:'acts', limit:150};
+let SQ = {q:'', day:'', venue:'', cat:'', mode:'acts', limit:150};
 let MAPSTATE = {placing:false, placeVenue:'', hl:''};
 
 const saveSettings = () => save(K.settings, S);
@@ -174,6 +179,16 @@ function hash(s){ let h = 2166136261; for (let i=0;i<s.length;i++){ h ^= s.charC
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 2600); }
 function venues(){ return [...new Set(PROG.map(a=>a.venue).filter(Boolean))].sort((a,b)=>a.localeCompare(b)); }
 function days(){ return [...new Set(PROG.map(a=>festDayKey(a.start)))].sort(); }
+// a listing can carry several categories, e.g. "Folk • Tradition, TinLids"
+const catsOf = a => String(a.cat||'').split(/\s*,\s*/).filter(Boolean);
+function categories(){ return [...new Set(PROG.flatMap(catsOf))].sort((a,b)=>a.localeCompare(b)); }
+const catOk = (a, c) => !c || catsOf(a).includes(c);
+const ALLDAY_MS = 6*3600e3; // drop-in spaces and installations open for 6+ hours
+const isAllDay = a => a.end - a.start >= ALLDAY_MS;
+const LISTEN = {spotify:['🎧','Spotify'], website:['🌐','Website'], youtube:['▶','YouTube'], soundcloud:['🎧','SoundCloud']};
+const listenLabel = l => (LISTEN[l.kind] || LISTEN.website);
+function catSelect(id, cur){ const cs = categories(); if (cur && !cs.includes(cur)) cs.unshift(cur);
+  return `<select id="${id}" class="catsel"><option value="">All categories</option>${cs.map(c => `<option value="${esc(c)}" ${cur===c?'selected':''}>${esc(c)}</option>`).join('')}</select>`; }
 const initials = t => esc((String(t).match(/\b\w/g)||['?']).slice(0,2).join('').toUpperCase());
 
 /* ---------------- IndexedDB for map image ---------------- */
@@ -221,7 +236,16 @@ function finish(o){
   o.venue = String(o.venue||'').trim() || 'Venue to be confirmed';
   o.title = String(o.title).trim();
   o.id = o.id ? String(o.id) : hash(o.title + '|' + o.venue + '|' + o.start);
-  return {id:o.id, title:o.title, venue:o.venue, start:o.start, end:o.end, cat:String(o.cat||'').trim(), desc:String(o.desc||'').trim(), img:String(o.img||'').trim(), url:String(o.url||'').trim()};
+  const out = {id:o.id, title:o.title, venue:o.venue, start:o.start, end:o.end, cat:String(o.cat||'').trim(), desc:String(o.desc||'').trim(), img:String(o.img||'').trim(), url:String(o.url||'').trim()};
+  const listen = cleanListen(o.listen);
+  if (listen.length) out.listen = listen;
+  return out;
+}
+// "listen" links: [{name, kind:'spotify'|'website'|'youtube'|'soundcloud', url}] – only plain web addresses are kept
+function cleanListen(v){
+  if (!Array.isArray(v)) return [];
+  return v.filter(l => l && /^https?:\/\/[^\s]+$/i.test(String(l.url||''))).slice(0,20)
+    .map(l => ({name:String(l.name||'').trim(), kind:String(l.kind||'website').toLowerCase(), url:String(l.url).trim()}));
 }
 function fromGeneric(o){
   if (o.startDate) return fromLD(o);
@@ -232,7 +256,7 @@ function fromGeneric(o){
   let end = typeof en === 'number' ? en : (en ? parseWhen(date, en) : null);
   const dur = +pick(o, ['duration','durationmins','mins','minutes']);
   if (!end && dur) end = start + dur*60000;
-  return finish({id: pick(o,['id','uid']), title: pick(o,['title','act','name','artist','performer','event','show']), venue: pick(o,['venue','stage','location','place']), start, end, cat: pick(o,['cat','category','type','genre','strand']), desc: stripHtml(pick(o,['desc','description','blurb','summary','details'])), img: imgOf(pick(o,['img','image','photo','picture','thumbnail','imageurl'])), url: pick(o,['url','link','href','website'])});
+  return finish({id: pick(o,['id','uid']), title: pick(o,['title','act','name','artist','performer','event','show']), venue: pick(o,['venue','stage','location','place']), start, end, cat: pick(o,['cat','category','type','genre','strand']), desc: stripHtml(pick(o,['desc','description','blurb','summary','details'])), img: imgOf(pick(o,['img','image','photo','picture','thumbnail','imageurl'])), url: pick(o,['url','link','href','website']), listen: o.listen});
 }
 function fromLD(e){
   let loc = e.location; if (Array.isArray(loc)) loc = loc[0];
@@ -340,6 +364,16 @@ function demoMapSvg(){
 /* =========================================================================
    RENDERING
    ========================================================================= */
+// one-tap listen link on a card, for single-artist listings (multi-artist sessions list theirs in the details)
+function lk1(a){ if (!a.listen || a.listen.length !== 1) return ''; const l = a.listen[0], [ic, lb] = listenLabel(l);
+  return `<a class="lk" href="${esc(l.url)}" target="_blank" rel="noopener" aria-label="${esc(lb + ' – ' + (l.name || a.title))}">${ic} ${lb}</a>`; }
+function listenBlock(a){
+  if (!a.listen || !a.listen.length) return '';
+  const solo = a.listen.length === 1;
+  return `<div class="listen"><h3 style="margin:10px 2px 6px">Listen before you go</h3>${a.listen.map(l => { const [ic, lb] = listenLabel(l);
+    const text = solo ? (l.kind === 'website' ? 'Artist website' : 'Listen on ' + lb) : `${l.name} – ${lb}`;
+    return `<a class="btn alt sm" href="${esc(l.url)}" target="_blank" rel="noopener">${ic} ${esc(text)} ↗</a>`; }).join('')}</div>`;
+}
 function card(a, opts={}){
   const fav = FAVS.has(a.id), t = now();
   let note = opts.note || '';
@@ -348,7 +382,7 @@ function card(a, opts={}){
   const thumb = a.img ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(a.img)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'thumb ph',textContent:'♪'}))">` : `<div class="thumb ph">${initials(a.title)}</div>`;
   return `<div class="${cls}" data-open="${a.id}">${thumb}<div class="cbody"><div class="ctitle">${esc(a.title)}</div>
     <div class="cmeta">${opts.showDay ? fmtDay(a.start) + ' · ' : ''}${fmtTime(a.start)}–${fmtTime(a.end)} · <span class="vlink" data-venue="${esc(a.venue)}">${esc(a.venue)}</span></div>
-    ${a.cat ? `<div class="ccat">${esc(a.cat)}</div>` : ''}${note}</div>
+    ${a.cat || lk1(a) ? `<div class="ccat">${esc(a.cat)}${lk1(a)}</div>` : ''}${note}</div>
     <button class="star" data-fav="${a.id}" aria-label="${fav ? 'Remove from my plan' : 'Add to my plan'}">${fav ? '★' : '☆'}</button></div>`;
 }
 function sampleBanner(){ return META.sample ? `<div class="banner"><b>Showing SAMPLE data.</b> These acts and venues are made up so you can try the app. Load the real programme in <a href="#" data-tab="settings">Settings</a>.</div>` : ''; }
@@ -363,9 +397,13 @@ function renderClock(){
 function renderNow(){
   if (!PROG.length) return emptyProgramme();
   const t = now(), win = t + S.windowH * 3600e3;
-  const ok = a => !S.nowFavOnly || FAVS.has(a.id);
+  const base = a => (!S.nowFavOnly || FAVS.has(a.id)) && catOk(a, S.nowCat);
+  const ok = a => base(a) && !(S.hideAllDay && isAllDay(a) && !FAVS.has(a.id)); // starred all-day items still show
   const onNow = PROG.filter(a => a.start <= t && a.end > t && ok(a));
   const soon = PROG.filter(a => a.start > t && a.start <= win && ok(a));
+  const hiddenNow = S.hideAllDay ? PROG.filter(a => a.start <= t && a.end > t && base(a) && !ok(a)).length : 0;
+  const hiddenSoon = S.hideAllDay ? PROG.filter(a => a.start > t && a.start <= win && base(a) && !ok(a)).length : 0;
+  const hid = n => n ? ` <span class="muted small">· ${n} all-day hidden</span>` : '';
   const firstStart = PROG[0].start, lastEnd = Math.max(...PROG.map(a => a.end));
   let h = sampleBanner();
   if (t < firstStart) {
@@ -375,11 +413,14 @@ function renderNow(){
     h += `<div class="banner">The programme has finished. Turn on <a href="#" data-tab="settings">Preview time</a> to look back.</div>`;
   }
   h += `<div class="chips"><button class="chip ${!S.nowFavOnly?'on':''}" data-action="nowAll">Everything</button><button class="chip ${S.nowFavOnly?'on':''}" data-action="nowFav">★ My plan only</button>
-    ${[1,2,3,4,6].map(n => `<button class="chip ${S.windowH===n?'on':''}" data-win="${n}">Next ${n} h</button>`).join('')}</div>`;
-  h += `<h2>On now <span class="muted">(${onNow.length})</span></h2>`;
-  h += onNow.length ? onNow.sort((a,b) => (FAVS.has(b.id)-FAVS.has(a.id)) || a.end-b.end).map(a => card(a)).join('') : `<p class="muted">Nothing ${S.nowFavOnly ? 'from your plan ' : ''}is on right now.</p>`;
-  h += `<h2>Starting in the next ${S.windowH} hour${S.windowH>1?'s':''} <span class="muted">(${soon.length})</span></h2>`;
-  if (!soon.length) h += `<p class="muted">Nothing ${S.nowFavOnly ? 'from your plan ' : ''}starts in this window.</p>`;
+    ${[1,2,3,4,6].map(n => `<button class="chip ${S.windowH===n?'on':''}" data-win="${n}">Next ${n} h</button>`).join('')}</div>
+    <div class="chips"><button class="chip ${S.hideAllDay?'on':''}" data-action="allDay">${S.hideAllDay ? '✓ Hiding all-day' : 'Hide all-day'}</button></div>
+    ${catSelect('ncat', S.nowCat)}`;
+  const what = (S.nowFavOnly ? 'from your plan ' : '') + (S.nowCat ? `in ${esc(S.nowCat)} ` : '');
+  h += `<h2>On now <span class="muted">(${onNow.length})</span>${hid(hiddenNow)}</h2>`;
+  h += onNow.length ? onNow.sort((a,b) => (FAVS.has(b.id)-FAVS.has(a.id)) || a.end-b.end).map(a => card(a)).join('') : `<p class="muted">Nothing ${what}is on right now.</p>`;
+  h += `<h2>Starting in the next ${S.windowH} hour${S.windowH>1?'s':''} <span class="muted">(${soon.length})</span>${hid(hiddenSoon)}</h2>`;
+  if (!soon.length) h += `<p class="muted">Nothing ${what}starts in this window.</p>`;
   let last = null;
   soon.forEach(a => {
     if (a.start !== last) { h += `<h3>${fmtTime(a.start)} · in ${rel(a.start - t)}</h3>`; last = a.start; }
@@ -395,7 +436,9 @@ function renderSearch(){
     <div class="chips" style="margin-top:8px"><button class="chip ${SQ.mode==='acts'?'on':''}" data-smode="acts">Acts</button><button class="chip ${SQ.mode==='venues'?'on':''}" data-smode="venues">Venues (${vs.length})</button></div>
     <div id="sfilters" style="${SQ.mode==='venues'?'display:none':''}">
       <div class="chips"><button class="chip ${!SQ.day?'on':''}" data-day="">All days</button>${ds.map(d => `<button class="chip ${SQ.day===d?'on':''}" data-day="${d}">${festDayLabel(d)}</button>`).join('')}</div>
-      <select id="svenue"><option value="">All venues</option>${vs.map(v => `<option ${SQ.venue===v?'selected':''}>${esc(v)}</option>`).join('')}</select>
+      <select id="svenue" style="margin-bottom:6px"><option value="">All venues</option>${vs.map(v => `<option ${SQ.venue===v?'selected':''}>${esc(v)}</option>`).join('')}</select>
+      ${catSelect('scat', SQ.cat)}
+      <div class="chips"><button class="chip ${S.hideAllDay?'on':''}" data-action="allDay">${S.hideAllDay ? '✓ Hiding all-day' : 'Hide all-day'}</button></div>
     </div>
     <div id="results"></div>`;
 }
@@ -412,10 +455,13 @@ function renderResults(){
     }).join('') : `<p class="muted">No venues match.</p>`;
     return;
   }
-  const res = PROG.filter(a => (!SQ.day || festDayKey(a.start) === SQ.day) && (!SQ.venue || a.venue === SQ.venue) &&
-    (!words.length || words.every(w => norm(a.title + ' ' + a.venue + ' ' + a.cat + ' ' + a.desc).includes(w))));
-  if (!res.length) { el.innerHTML = `<p class="muted" style="margin-top:14px">No matches.</p>`; return; }
-  let h = `<p class="muted">${res.length} listing${res.length>1?'s':''}</p>`, lastDay = null;
+  const all = PROG.filter(a => (!SQ.day || festDayKey(a.start) === SQ.day) && (!SQ.venue || a.venue === SQ.venue) && catOk(a, SQ.cat) &&
+    (!words.length || words.every(w => norm(a.title + ' ' + a.venue + ' ' + a.cat + ' ' + a.desc + ' ' + (a.listen||[]).map(l => l.name).join(' ')).includes(w))));
+  const res = S.hideAllDay ? all.filter(a => !isAllDay(a) || FAVS.has(a.id)) : all;
+  const hidden = all.length - res.length;
+  const hidNote = hidden ? ` · ${hidden} all-day hidden – <a href="#" data-action="allDay">show</a>` : '';
+  if (!res.length) { el.innerHTML = `<p class="muted" style="margin-top:14px">No matches${hidNote}.</p>`; return; }
+  let h = `<p class="muted">${res.length} listing${res.length>1?'s':''}${hidNote}</p>`, lastDay = null;
   res.slice(0, SQ.limit).forEach(a => {
     const dk = festDayKey(a.start);
     if (dk !== lastDay) { h += `<h3>${festDayLabel(dk)}</h3>`; lastDay = dk; }
@@ -543,6 +589,7 @@ function openAct(id){
     <div class="btns"><button class="btn ${fav?'alt':''}" data-fav="${a.id}">${fav ? '★ In my plan – remove' : '☆ Add to my plan'}</button>
       <button class="btn alt" data-map="${esc(a.venue)}">🗺 Show on map</button><button class="btn alt" data-ics="${a.id}">📅 Add to Calendar</button>
       ${a.url ? `<a class="btn alt" href="${esc(a.url)}" target="_blank" rel="noopener">Festival page ↗</a>` : ''}</div>
+    ${listenBlock(a)}
     ${a.desc ? `<p class="desc">${esc(a.desc)}</p>` : ''}
     ${others.length ? `<h3>Also playing</h3>${others.map(x => card(x, {showDay:true})).join('')}` : ''}`);
 }
@@ -661,6 +708,7 @@ function doImport(text, name){
 document.addEventListener('click', e => {
   unlockAudio();
   const t = e.target;
+  if (t.closest('a.lk')) return; // listen link on a card: just follow it, don't open the card
   const fav = t.closest('[data-fav]'); if (fav) { e.preventDefault(); e.stopPropagation(); toggleFav(fav.dataset.fav); return; }
   const tab = t.closest('[data-tab]'); if (tab) { e.preventDefault(); closeSheet(); go(tab.dataset.tab); return; }
   const mapb = t.closest('[data-map]'); if (mapb) { e.preventDefault(); mapb.closest('.alert')?.remove(); showOnMap(mapb.dataset.map); return; }
@@ -681,6 +729,7 @@ document.addEventListener('click', e => {
     case 'sample': loadSample(); closeSheet(); toast('Sample data loaded'); go('now'); break;
     case 'nowAll': S.nowFavOnly = false; saveSettings(); render(); break;
     case 'nowFav': S.nowFavOnly = true; saveSettings(); render(); break;
+    case 'allDay': S.hideAllDay = !S.hideAllDay; saveSettings(); SQ.limit = 150; render(); break;
     case 'previewFirst': { const f = PROG[0].start; const d = fK.format(f).split('-').map(Number); S.previewOn = true; S.previewAt = Math.max(f, mk(d[0],d[1],d[2],14,0)); S.previewReal = Date.now(); saveSettings(); render(); toast('Preview on – switch it off in Settings'); break; }
     case 'more': SQ.limit += 200; renderResults(); break;
     case 'icsAll': { const list = [...FAVS].map(id => BYID.get(id)).filter(a => a && a.end > now()).sort((a,b) => a.start - b.start); if (!list.length) { toast('No upcoming acts in your plan'); break; } offerFile(buildICS(list), 'woodford-my-plan.ics', 'text/calendar', `Add ${list.length} acts to Calendar`); break; }
@@ -722,6 +771,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const id = e.target.id, v = e.target.value;
   if (id === 'svenue') { SQ.venue = v; SQ.limit = 150; renderResults(); }
+  else if (id === 'scat') { SQ.cat = v; SQ.limit = 150; renderResults(); }
+  else if (id === 'ncat') { S.nowCat = v; saveSettings(); render(); }
   else if (id === 'placeVenue') { MAPSTATE.placeVenue = v.replace(/ ✓$/, ''); }
   else if (id === 'sAlerts') { S.alerts = e.target.checked; saveSettings(); }
   else if (id === 'sSound') { S.sound = e.target.checked; saveSettings(); unlockAudio(); chime(); }

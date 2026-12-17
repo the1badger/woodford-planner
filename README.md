@@ -16,7 +16,9 @@ Settings › Import file… accepts:
 - **CSV** with a header row: `title, venue, date, start, end, category, description, image, url`
   (alternative names such as act/artist, stage, time, genre also work). Dates like `28/12/2026`,
   `2026-12-28` or `Mon 28 Dec`; times like `14:30` or `2:30pm`. Always Queensland time.
-- **JSON** – a list of objects with the same fields, or schema.org Event data.
+- **JSON** – a list of objects with the same fields, or schema.org Event data. An optional `listen` list,
+  `[{"name": "Artist", "kind": "spotify" | "website" | "youtube", "url": "https://…"}]`, adds
+  "Listen before you go" buttons (taken from the artist links on the festival site).
 - **A saved web page** containing schema.org Event data.
 
 ## Installing on iPhone / iPad
