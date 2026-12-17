@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Woodford Plan">
+<meta name="theme-color" content="#2f5a3c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Woodford 26/27 Planner (unofficial)</title>
+<style>
+:root{--bg:#f5f0e6;--card:#fffdf8;--ink:#23271f;--muted:#6a6f62;--accent:#2f5a3c;--accent2:#c46d26;--line:#e2dacb;--fav:#d99a00;--danger:#b3392a;--hl:#fff3cf}
+@media (prefers-color-scheme:dark){:root{--bg:#121510;--card:#1d221b;--ink:#eceee5;--muted:#9ba293;--accent:#3f7a52;--accent2:#e39352;--line:#2d3429;--fav:#f2c230;--danger:#e2685a;--hl:#3a3420}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:var(--accent);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px}
+header h1{margin:0;font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
+header .tag{font-size:11px;font-weight:600;background:rgba(255,255,255,.2);padding:2px 6px;border-radius:6px}
+header .clock{font-size:13px;opacity:.9;margin-top:2px}
+main{padding:12px 12px 20px;max-width:820px;margin:0 auto}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{background:none;border:0;color:var(--muted);padding:8px 0 6px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button .i{font-size:21px;line-height:1}
+nav.tabs button.on{color:var(--accent);font-weight:700}
+@media (prefers-color-scheme:dark){nav.tabs button.on{color:var(--accent2)}}
+h2{font-size:17px;margin:18px 4px 8px}
+h3{font-size:15px;margin:14px 4px 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.card{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0;cursor:pointer}
+.card.is-fav{border-color:var(--fav);box-shadow:inset 4px 0 0 var(--fav)}
+.card.past{opacity:.5}
+.card.clash{background:linear-gradient(0deg,rgba(179,57,42,.08),rgba(179,57,42,.08)),var(--card)}
+.thumb{width:62px;height:62px;border-radius:10px;object-fit:cover;flex:none;background:var(--line)}
+.thumb.ph{display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--muted);font-size:18px}
+.cbody{flex:1;min-width:0}
+.ctitle{font-weight:650;font-size:16px;overflow-wrap:anywhere}
+.cmeta{font-size:14px;color:var(--muted);margin-top:2px}
+.ccat{font-size:12px;color:var(--accent2);margin-top:2px}
+.note{font-size:12.5px;margin-top:3px;font-weight:600}
+.note.clash{color:var(--danger)}
+.note.live{color:var(--accent)}
+@media (prefers-color-scheme:dark){.note.live{color:#7fd197}}
+.vlink{text-decoration:underline dotted;text-underline-offset:2px}
+.star{flex:none;background:none;border:0;font-size:28px;line-height:1;color:var(--fav);padding:2px 4px;min-width:44px;min-height:44px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+input[type=search],input[type=text],input[type=number],input[type=datetime-local],select,textarea{width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.row>*{flex:1}
+.btn{display:inline-block;border:0;border-radius:12px;padding:11px 14px;font-size:15px;font-weight:600;background:var(--accent);color:#fff;text-align:center;text-decoration:none;cursor:pointer}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.warn{background:var(--danger)}
+.btn.sm{padding:7px 10px;font-size:13.5px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.banner{background:var(--hl);border:1px solid var(--fav);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:14px}
+.muted{color:var(--muted);font-size:14px}
+.empty{text-align:center;padding:30px 10px;color:var(--muted)}
+.toggle{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.toggle:last-child{border-bottom:0}
+.toggle input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent)}
+.toggle input[type=number]{width:90px}
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.sheet-panel{background:var(--bg);width:100%;max-width:700px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.sheet-close{float:right;background:var(--card);border:1px solid var(--line);border-radius:999px;width:36px;height:36px;font-size:18px;color:var(--ink)}
+.hero{width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin:8px 0;background:var(--line)}
+.desc{white-space:pre-wrap;font-size:15px}
+/* reminders */
+#alerts{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);z-index:60;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.alert{pointer-events:auto;max-width:600px;margin:0 auto;width:100%;background:var(--accent2);color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.3);animation:drop .3s}
+.alert b{display:block;font-size:16px}
+.alert .btns{margin:8px 0 0}
+.alert .btn{background:rgba(255,255,255,.95);color:#222}
+@keyframes drop{from{transform:translateY(-30px);opacity:0}}
+#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:10px;font-size:14px;z-index:70;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+#toast.show{opacity:.95}
+/* map */
+.mapwrap{position:relative;overflow:auto;border-radius:14px;border:1px solid var(--line);background:var(--card);height:calc(100vh - 290px);min-height:300px;-webkit-overflow-scrolling:touch}
+.mapinner{position:relative}
+.mapinner img{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer}
+.pin .dot{width:18px;height:18px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--accent2);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.pin .lbl{font-size:11px;font-weight:700;background:rgba(255,255,255,.9);color:#222;padding:1px 5px;border-radius:6px;margin-bottom:2px;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.pin.hl .dot{background:#e0262b;width:26px;height:26px;animation:pulse 1s infinite}
+.pin.hl .lbl{background:#e0262b;color:#fff;font-size:13px}
+@keyframes pulse{50%{transform:rotate(-45deg) scale(1.35)}}
+.placing .mapinner{cursor:crosshair}
+.placing .mapwrap{outline:3px dashed var(--accent2)}
+.small{font-size:12.5px}
+a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Woodford 26/27 Planner <span class="tag">UNOFFICIAL</span></h1>
+  <div class="clock" id="clock"></div>
+</header>
+<main id="view"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="now"><span class="i">⏱</span>On soon</button>
+  <button data-tab="search"><span class="i">🔍</span>Search</button>
+  <button data-tab="plan"><span class="i">★</span>My plan</button>
+  <button data-tab="map"><span class="i">🗺</span>Map</button>
+  <button data-tab="settings"><span class="i">⚙︎</span>Settings</button>
+</nav>
+<div class="sheet" id="sheet"><div class="sheet-panel" id="sheetPanel"></div></div>
+<div id="alerts"></div>
+<div id="toast"></div>
+<input type="file" id="fileProg" accept=".json,.csv,.tsv,.txt,.html,.htm,application/json,text/csv,text/html" hidden>
+<input type="file" id="fileMap" accept="image/*" hidden>
+
+<script>
+'use strict';
+/* =========================================================================
+   Woodford Folk Festival 2026/27 planner — unofficial, standalone.
+   All data lives on the device (localStorage + IndexedDB for the map image).
+   Festival times are Queensland time (UTC+10, no daylight saving).
+   ========================================================================= */
+const TZ = 'Australia/Brisbane';
+const QLD_OFFSET_H = 10;
+const DAY_START_H = 5; // acts before 5am count as the previous festival day
+const FEST = {first: Date.UTC(2026,11,27,0-QLD_OFFSET_H), last: Date.UTC(2027,0,1,24-QLD_OFFSET_H)};
+const K = {prog:'wfp.programme', meta:'wfp.meta', favs:'wfp.favs', settings:'wfp.settings', pins:'wfp.pins', fired:'wfp.fired'};
+
+const load = (k,d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e) { return d; } };
+const save = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) { toast('Phone storage is full – could not save'); } };
+
+let S = Object.assign({lead:15, windowH:2, alerts:true, sound:true, nowFavOnly:false, previewOn:false, previewAt:null, previewReal:null, mapZoom:1.5}, load(K.settings,{}));
+let PROG = load(K.prog, []);
+let META = load(K.meta, {source:null, loaded:null, sample:false});
+let FAVS = new Set(load(K.favs, []));
+let PINS = load(K.pins, {});
+let FIRED = load(K.fired, {});
+let BYID = new Map();
+let MAPIMG = null;
+let TAB = 'now';
+let SQ = {q:'', day:'', venue:'', mode:'acts', limit:150};
+let MAPSTATE = {placing:false, placeVenue:'', hl:''};
+
+const saveSettings = () => save(K.settings, S);
+const saveFavs = () => save(K.favs, [...FAVS]);
+function reindex(){ BYID = new Map(PROG.map(a => [a.id, a])); }
+reindex();
+
+/* ---------------- time helpers ---------------- */
+function now(){ return (S.previewOn && S.previewAt) ? S.previewAt + (Date.now() - S.previewReal) : Date.now(); }
+const fT = new Intl.DateTimeFormat('en-AU',{timeZone:TZ,hour:'numeric',minute:'2-digit',hour12:true});
+const fD = new Intl.DateTimeFormat('en-AU',{timeZone:TZ,weekday:'short',day:'numeric',month:'short'});
+const fDL = new Intl.DateTimeFormat('en-AU',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'});
+const fK = new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+const fParts = new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const fmtTime = ms => fT.format(ms).replace(/\s/g,'').toLowerCase();
+const fmtDay = ms => fD.format(ms).replace(',', '');
+const festDayKey = ms => fK.format(ms - DAY_START_H*3600e3);
+const festDayLabel = key => { const [y,m,d] = key.split('-').map(Number); return fmtDay(Date.UTC(y,m-1,d,12-QLD_OFFSET_H)); };
+const mk = (y,m,d,h,mi) => Date.UTC(y,m-1,d,h-QLD_OFFSET_H,mi||0);
+function toLocalInput(ms){ const p = Object.fromEntries(fParts.formatToParts(ms).map(x=>[x.type,x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; }
+function fromLocalInput(v){ const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||''); return m ? mk(+m[1],+m[2],+m[3],+m[4],+m[5]) : null; }
+function rel(ms){ const m = Math.round(ms/60000); if (m < 60) return m + ' min'; const h = Math.floor(m/60), r = m%60; return h + ' h' + (r ? ' ' + r + ' min' : ''); }
+
+/* ---------------- misc helpers ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function hash(s){ let h = 2166136261; for (let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return 'a' + (h>>>0).toString(36); }
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 2600); }
+function venues(){ return [...new Set(PROG.map(a=>a.venue).filter(Boolean))].sort((a,b)=>a.localeCompare(b)); }
+function days(){ return [...new Set(PROG.map(a=>festDayKey(a.start)))].sort(); }
+const initials = t => esc((String(t).match(/\b\w/g)||['?']).slice(0,2).join('').toUpperCase());
+
+/* ---------------- IndexedDB for map image ---------------- */
+function idb(){ return new Promise((res,rej)=>{ const r = indexedDB.open('wfp',1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGet(k){ try { const db = await idb(); return await new Promise(res=>{ const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch(e){ return null; } }
+async function idbSet(k,v){ try { const db = await idb(); await new Promise(res=>{ const t = db.transaction('kv','readwrite'); v == null ? t.objectStore('kv').delete(k) : t.objectStore('kv').put(v,k); t.oncomplete = res; t.onerror = res; }); } catch(e){ toast('Could not save map image'); } }
+
+/* =========================================================================
+   IMPORT — JSON, CSV/TSV, or a saved web page (schema.org Event data)
+   ========================================================================= */
+const MONTHS = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const yearFor = m => m === 1 ? 2027 : 2026; // festival straddles New Year
+function parseDateStr(s){
+  s = String(s||'').trim(); if (!s) return null; let m;
+  if ((m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return {y:+m[1], m:+m[2], d:+m[3]};
+  if ((m = /\b(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\b/.exec(s))) { let y = m[3] ? +m[3] : yearFor(+m[2]); if (y < 100) y += 2000; return {y, m:+m[2], d:+m[1]}; }
+  if ((m = /\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3})[a-z]*\.?(?:\s+(\d{4}))?/i.exec(s))) { const mo = MONTHS[m[2].toLowerCase()]; if (mo) return {y: m[3] ? +m[3] : yearFor(mo), m:mo, d:+m[1]}; }
+  if ((m = /\b([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?/i.exec(s))) { const mo = MONTHS[m[1].toLowerCase()]; if (mo) return {y: m[3] ? +m[3] : yearFor(mo), m:mo, d:+m[2]}; }
+  return null;
+}
+function parseTimeStr(s){
+  s = String(s||'').trim().toLowerCase(); if (!s) return null; let m;
+  if ((m = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/.exec(s))) { let h = +m[1] % 12; if (m[3][0] === 'p') h += 12; return {h, mi: +(m[2]||0)}; }
+  if (/\bnoon\b/.test(s)) return {h:12, mi:0};
+  if (/\bmidnight\b/.test(s)) return {h:24, mi:0};
+  if ((m = /\b(\d{1,2})[:.](\d{2})\b/.exec(s))) return {h:+m[1], mi:+m[2]};
+  if ((m = /^(\d{3,4})$/.exec(s))) { const v = m[1].padStart(4,'0'); return {h:+v.slice(0,2), mi:+v.slice(2)}; }
+  return null;
+}
+function parseWhen(dateVal, timeVal){
+  const tv = String(timeVal||'').trim();
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(tv)) { return /([zZ]|[+-]\d{2}:?\d{2})$/.test(tv) ? Date.parse(tv) : fromLocalInput(tv.slice(0,16)); }
+  const d = parseDateStr(dateVal) || parseDateStr(tv); const t = parseTimeStr(tv) || parseTimeStr(dateVal);
+  if (!d) return null;
+  return mk(d.y, d.m, d.d, t ? t.h : 0, t ? t.mi : 0);
+}
+function pick(o, names){ const keys = Object.keys(o); for (const n of names){ const k = keys.find(k => k.toLowerCase().replace(/[\s_-]/g,'') === n); if (k != null && o[k] != null && o[k] !== '') return o[k]; } return ''; }
+const stripHtml = s => { if (!s) return ''; const d = document.createElement('div'); d.innerHTML = String(s); return (d.textContent||'').trim(); };
+function imgOf(v){ if (!v) return ''; if (typeof v === 'string') return v; if (Array.isArray(v)) return imgOf(v[0]); return v.url || v.contentUrl || ''; }
+
+function finish(o){
+  if (!o.title || !o.start || isNaN(o.start)) return null;
+  if (!o.end || isNaN(o.end)) o.end = o.start + 60*60000;
+  if (o.end <= o.start) o.end += 24*3600e3; // crosses midnight
+  o.venue = String(o.venue||'').trim() || 'Venue to be confirmed';
+  o.title = String(o.title).trim();
+  o.id = o.id ? String(o.id) : hash(o.title + '|' + o.venue + '|' + o.start);
+  return {id:o.id, title:o.title, venue:o.venue, start:o.start, end:o.end, cat:String(o.cat||'').trim(), desc:String(o.desc||'').trim(), img:String(o.img||'').trim(), url:String(o.url||'').trim()};
+}
+function fromGeneric(o){
+  if (o.startDate) return fromLD(o);
+  const date = pick(o, ['date','day','eventdate']);
+  const st = pick(o, ['start','starttime','starts','time','from','begin']);
+  const en = pick(o, ['end','endtime','ends','finish','until','to']);
+  const start = typeof st === 'number' ? st : parseWhen(date, st);
+  let end = typeof en === 'number' ? en : (en ? parseWhen(date, en) : null);
+  const dur = +pick(o, ['duration','durationmins','mins','minutes']);
+  if (!end && dur) end = start + dur*60000;
+  return finish({id: pick(o,['id','uid']), title: pick(o,['title','act','name','artist','performer','event','show']), venue: pick(o,['venue','stage','location','place']), start, end, cat: pick(o,['cat','category','type','genre','strand']), desc: stripHtml(pick(o,['desc','description','blurb','summary','details'])), img: imgOf(pick(o,['img','image','photo','picture','thumbnail','imageurl'])), url: pick(o,['url','link','href','website'])});
+}
+function fromLD(e){
+  let loc = e.location; if (Array.isArray(loc)) loc = loc[0];
+  const venue = typeof loc === 'string' ? loc : (loc && (loc.name || (loc.address && loc.address.name))) || '';
+  const pw = s => s ? parseWhen('', String(s).length === 10 ? s + 'T00:00' : s) : null;
+  return finish({title: stripHtml(e.name), venue, start: pw(e.startDate), end: pw(e.endDate), cat: [].concat(e.genre || e.keywords || e.eventType || '').join(', '), desc: stripHtml(e.description), img: imgOf(e.image), url: e.url || ''});
+}
+function walkLD(n, out){
+  if (!n) return;
+  if (Array.isArray(n)) { n.forEach(x => walkLD(x, out)); return; }
+  if (typeof n !== 'object') return;
+  const t = [].concat(n['@type'] || []);
+  if (n.startDate && (t.length === 0 || t.some(x => /event/i.test(x)))) out.push(n);
+  if (n['@graph']) walkLD(n['@graph'], out);
+  if (n.subEvent) walkLD(n.subEvent, out);
+  if (n.itemListElement) walkLD([].concat(n.itemListElement).map(x => x && (x.item || x)), out);
+}
+function parseCSV(text){
+  const first = text.split(/\r?\n/)[0] || '';
+  const delim = (first.split('\t').length > first.split(',').length) ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i=0;i<text.length;i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === delim){ row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r'){ if (c === '\r' && text[i+1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length){ row.push(cell); rows.push(row); }
+  const head = (rows.shift() || []).map(h => h.trim());
+  return rows.filter(r => r.some(c => c.trim())).map(r => Object.fromEntries(head.map((h,i) => [h, (r[i]||'').trim()])));
+}
+function parseAny(text, name){
+  text = String(text||'').replace(/^\uFEFF/, '').trim();
+  if (!text) throw new Error('The file or text is empty.');
+  name = (name||'').toLowerCase();
+  // Full backup from this app
+  if (text[0] === '{' || text[0] === '[') {
+    const data = JSON.parse(text);
+    if (data && data.kind === 'wfp-backup') return {backup: data};
+    const out = [];
+    walkLD(data, out);
+    if (out.length) return {items: out.map(fromLD)};
+    const arr = Array.isArray(data) ? data : (data.events || data.items || data.programme || data.program || data.acts || data.sessions || data.data || [data]);
+    return {items: arr.map(fromGeneric)};
+  }
+  if (text[0] === '<' || /\.html?$/.test(name)) {
+    const doc = new DOMParser().parseFromString(text, 'text/html');
+    const out = [];
+    doc.querySelectorAll('script[type="application/ld+json"]').forEach(s => { try { walkLD(JSON.parse(s.textContent), out); } catch(e){} });
+    if (!out.length) throw new Error('That web page has no machine-readable event listings in it. Send the saved page to whoever set this app up so a converter can be written for it.');
+    return {items: out.map(fromLD)};
+  }
+  return {items: parseCSV(text).map(fromGeneric)};
+}
+function applyImport(res, source, replace){
+  if (res.backup) return restoreBackup(res.backup);
+  const good = res.items.filter(Boolean), bad = res.items.length - good.length;
+  if (!good.length) throw new Error('No acts could be read. Check the columns include a title, a venue, a date and a start time.');
+  const map = new Map(replace ? [] : PROG.map(a => [a.id, a]));
+  good.forEach(a => map.set(a.id, a));
+  PROG = [...map.values()].sort((a,b) => a.start - b.start || a.venue.localeCompare(b.venue));
+  META = {source, loaded: Date.now(), sample: false};
+  save(K.prog, PROG); save(K.meta, META); reindex();
+  return `Imported ${good.length} listings` + (bad ? ` (${bad} rows skipped – missing title or time)` : '') + `. ${venues().length} venues, ${days().length} days.`;
+}
+
+/* =========================================================================
+   SAMPLE DATA — clearly fake, for trying the app out
+   ========================================================================= */
+const SAMPLE_VENUES = [
+  {n:'Sample Hilltop Stage', x:24, y:26}, {n:'Sample Big Top', x:52, y:42}, {n:'Sample Lakeside', x:76, y:70},
+  {n:'Sample Café Tent', x:30, y:64}, {n:'Sample Kids Tent', x:63, y:17}, {n:'Sample Fire Field', x:86, y:34}];
+function loadSample(){
+  const adj = ['Gumleaf','Saltwater','River','Paperbark','Thunder','Lantern','Wattle','Magpie','Ironbark','Tidal','Hollow Log','Red Dirt','Mangrove','Firefly','Brolga','Dust Storm'];
+  const noun = ['Ramblers','Choir','Collective','Trio','Sisters','Stringband','Orchestra','Duo','Storytellers','Circus','Poets','Brass Band','Quartet','Dancers'];
+  const cats = ['Folk','Blues & roots','World','Comedy','Spoken word','Circus','Dance','Workshop','Singer-songwriter'];
+  let seed = 7; const rnd = n => { seed = (seed * 9301 + 49297) % 233280; return Math.floor(seed / 233280 * n); };
+  const ds = [[2026,12,27],[2026,12,28],[2026,12,29],[2026,12,30],[2026,12,31],[2027,1,1]];
+  const items = [];
+  ds.forEach(([y,m,d]) => SAMPLE_VENUES.forEach(v => {
+    let h = v.n.includes('Kids') ? 9 : v.n.includes('Fire') ? 19 : 10, mi = 0;
+    const stop = v.n.includes('Kids') ? 17 : v.n.includes('Fire') ? 25 : 24;
+    while (h < stop - 0.5) {
+      const title = `${adj[rnd(adj.length)]} ${noun[rnd(noun.length)]}`;
+      const cat = v.n.includes('Kids') ? "Children's" : cats[rnd(cats.length)];
+      const start = mk(y,m,d,h,mi), len = [45,60,60,75,90][rnd(5)];
+      items.push(finish({title, venue:v.n, start, end:start+len*60000, cat, desc:'SAMPLE listing for trying the app out. This is not a real act and not the real Woodford programme.'}));
+      mi += len + 15; h += Math.floor(mi/60); mi %= 60;
+    }
+  }));
+  PROG = items.sort((a,b) => a.start - b.start);
+  META = {source:'Built-in sample data (not real)', loaded: Date.now(), sample: true};
+  save(K.prog, PROG); save(K.meta, META); reindex();
+  PINS = Object.fromEntries(SAMPLE_VENUES.map(v => [v.n, {x:v.x, y:v.y}])); save(K.pins, PINS);
+  MAPIMG = demoMapSvg(); idbSet('map', MAPIMG);
+}
+function demoMapSvg(){
+  const blobs = SAMPLE_VENUES.map(v => `<ellipse cx="${v.x*10}" cy="${v.y*7+14}" rx="62" ry="34" fill="#d9c79a" stroke="#8a7445" stroke-width="3"/>`).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700"><rect width="1000" height="700" fill="#a9c98f"/><path d="M0 560 C200 520 380 620 560 560 S900 470 1000 520 L1000 700 L0 700Z" fill="#7fb0c9"/><path d="M60 120 L940 300 M240 182 L300 448 L760 490 M520 294 L630 120" stroke="#e9dcc0" stroke-width="22" fill="none" stroke-linecap="round"/>${blobs}<text x="500" y="680" font-family="sans-serif" font-size="26" text-anchor="middle" fill="#234">DEMO MAP – not the real festival site</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+/* =========================================================================
+   RENDERING
+   ========================================================================= */
+function card(a, opts={}){
+  const fav = FAVS.has(a.id), t = now();
+  let note = opts.note || '';
+  if (!note && a.start <= t && a.end > t) note = `<div class="note live">On now · ends ${fmtTime(a.end)}</div>`;
+  const cls = ['card', fav ? 'is-fav' : '', opts.past ? 'past' : '', opts.clash ? 'clash' : ''].join(' ');
+  const thumb = a.img ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(a.img)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'thumb ph',textContent:'♪'}))">` : `<div class="thumb ph">${initials(a.title)}</div>`;
+  return `<div class="${cls}" data-open="${a.id}">${thumb}<div class="cbody"><div class="ctitle">${esc(a.title)}</div>
+    <div class="cmeta">${opts.showDay ? fmtDay(a.start) + ' · ' : ''}${fmtTime(a.start)}–${fmtTime(a.end)} · <span class="vlink" data-venue="${esc(a.venue)}">${esc(a.venue)}</span></div>
+    ${a.cat ? `<div class="ccat">${esc(a.cat)}</div>` : ''}${note}</div>
+    <button class="star" data-fav="${a.id}" aria-label="${fav ? 'Remove from my plan' : 'Add to my plan'}">${fav ? '★' : '☆'}</button></div>`;
+}
+function sampleBanner(){ return META.sample ? `<div class="banner"><b>Showing SAMPLE data.</b> These acts and venues are made up so you can try the app. Load the real programme in <a href="#" data-tab="settings">Settings</a>.</div>` : ''; }
+function emptyProgramme(){ return `<div class="empty"><p style="font-size:40px;margin:0">🎪</p><p><b>No programme loaded yet.</b></p><p>Import the real 2026/27 programme, or load sample data to try the app.</p>
+  <div class="btns" style="justify-content:center"><button class="btn" data-tab="settings">Import programme</button><button class="btn alt" data-action="sample">Load sample data</button></div></div>`; }
+
+function renderClock(){
+  const t = now();
+  $('#clock').innerHTML = `${fmtDay(t)}, ${fmtTime(t)} Woodford time` + (S.previewOn ? ' · <b>PREVIEW</b>' : '');
+}
+
+function renderNow(){
+  if (!PROG.length) return emptyProgramme();
+  const t = now(), win = t + S.windowH * 3600e3;
+  const ok = a => !S.nowFavOnly || FAVS.has(a.id);
+  const onNow = PROG.filter(a => a.start <= t && a.end > t && ok(a));
+  const soon = PROG.filter(a => a.start > t && a.start <= win && ok(a));
+  const firstStart = PROG[0].start, lastEnd = Math.max(...PROG.map(a => a.end));
+  let h = sampleBanner();
+  if (t < firstStart) {
+    h += `<div class="banner">The programme starts in <b>${rel(firstStart - t).replace(/(\d+) h/, (m,n) => n >= 48 ? Math.floor(n/24) + ' days ' + (n%24) + ' h' : m)}</b>.
+      To see what a festival day will look like, <a href="#" data-action="previewFirst">preview the first afternoon</a>.</div>`;
+  } else if (t > lastEnd) {
+    h += `<div class="banner">The programme has finished. Turn on <a href="#" data-tab="settings">Preview time</a> to look back.</div>`;
+  }
+  h += `<div class="chips"><button class="chip ${!S.nowFavOnly?'on':''}" data-action="nowAll">Everything</button><button class="chip ${S.nowFavOnly?'on':''}" data-action="nowFav">★ My plan only</button>
+    ${[1,2,3,4,6].map(n => `<button class="chip ${S.windowH===n?'on':''}" data-win="${n}">Next ${n} h</button>`).join('')}</div>`;
+  h += `<h2>On now <span class="muted">(${onNow.length})</span></h2>`;
+  h += onNow.length ? onNow.sort((a,b) => (FAVS.has(b.id)-FAVS.has(a.id)) || a.end-b.end).map(a => card(a)).join('') : `<p class="muted">Nothing ${S.nowFavOnly ? 'from your plan ' : ''}is on right now.</p>`;
+  h += `<h2>Starting in the next ${S.windowH} hour${S.windowH>1?'s':''} <span class="muted">(${soon.length})</span></h2>`;
+  if (!soon.length) h += `<p class="muted">Nothing ${S.nowFavOnly ? 'from your plan ' : ''}starts in this window.</p>`;
+  let last = null;
+  soon.forEach(a => {
+    if (a.start !== last) { h += `<h3>${fmtTime(a.start)} · in ${rel(a.start - t)}</h3>`; last = a.start; }
+    h += card(a);
+  });
+  return h;
+}
+
+function renderSearch(){
+  if (!PROG.length) return emptyProgramme();
+  const ds = days(), vs = venues();
+  return sampleBanner() + `<input type="search" id="q" placeholder="Search acts, venues, styles…" value="${esc(SQ.q)}" autocomplete="off" autocorrect="off">
+    <div class="chips" style="margin-top:8px"><button class="chip ${SQ.mode==='acts'?'on':''}" data-smode="acts">Acts</button><button class="chip ${SQ.mode==='venues'?'on':''}" data-smode="venues">Venues (${vs.length})</button></div>
+    <div id="sfilters" style="${SQ.mode==='venues'?'display:none':''}">
+      <div class="chips"><button class="chip ${!SQ.day?'on':''}" data-day="">All days</button>${ds.map(d => `<button class="chip ${SQ.day===d?'on':''}" data-day="${d}">${festDayLabel(d)}</button>`).join('')}</div>
+      <select id="svenue"><option value="">All venues</option>${vs.map(v => `<option ${SQ.venue===v?'selected':''}>${esc(v)}</option>`).join('')}</select>
+    </div>
+    <div id="results"></div>`;
+}
+function renderResults(){
+  const el = $('#results'); if (!el) return;
+  const words = norm(SQ.q).split(/\s+/).filter(Boolean);
+  if (SQ.mode === 'venues') {
+    const t = now();
+    const vs = venues().filter(v => words.every(w => norm(v).includes(w)));
+    el.innerHTML = vs.length ? vs.map(v => {
+      const list = PROG.filter(a => a.venue === v), next = list.find(a => a.end > t);
+      return `<div class="card" data-venue="${esc(v)}"><div class="thumb ph">📍</div><div class="cbody"><div class="ctitle">${esc(v)}</div><div class="cmeta">${list.length} listings${PINS[v] ? ' · on map' : ''}</div>
+        ${next ? `<div class="note">${next.start <= t ? 'Now' : 'Next'}: ${esc(next.title)} · ${fmtDay(next.start)} ${fmtTime(next.start)}</div>` : ''}</div></div>`;
+    }).join('') : `<p class="muted">No venues match.</p>`;
+    return;
+  }
+  const res = PROG.filter(a => (!SQ.day || festDayKey(a.start) === SQ.day) && (!SQ.venue || a.venue === SQ.venue) &&
+    (!words.length || words.every(w => norm(a.title + ' ' + a.venue + ' ' + a.cat + ' ' + a.desc).includes(w))));
+  if (!res.length) { el.innerHTML = `<p class="muted" style="margin-top:14px">No matches.</p>`; return; }
+  let h = `<p class="muted">${res.length} listing${res.length>1?'s':''}</p>`, lastDay = null;
+  res.slice(0, SQ.limit).forEach(a => {
+    const dk = festDayKey(a.start);
+    if (dk !== lastDay) { h += `<h3>${festDayLabel(dk)}</h3>`; lastDay = dk; }
+    h += card(a);
+  });
+  if (res.length > SQ.limit) h += `<div class="btns"><button class="btn alt" data-action="more">Show more (${res.length - SQ.limit} left)</button></div>`;
+  el.innerHTML = h;
+}
+
+function clashSet(list){
+  const set = new Set(); let maxEnd = -1, maxA = null;
+  list.forEach(a => { if (a.start < maxEnd) { set.add(a.id); set.add(maxA.id); } if (a.end > maxEnd) { maxEnd = a.end; maxA = a; } });
+  return set;
+}
+function renderPlan(){
+  const list = [...FAVS].map(id => BYID.get(id)).filter(Boolean).sort((a,b) => a.start - b.start);
+  let h = sampleBanner() + `<h2>My plan <span class="muted">(${list.length})</span></h2>`;
+  if (!list.length) return h + `<div class="empty"><p style="font-size:40px;margin:0">☆</p><p>Tap the star on any act to add it here.</p><p class="small">You'll get a reminder ${S.lead} minutes before each one starts (change this in Settings).</p></div>`;
+  const clashes = clashSet(list), t = now();
+  h += `<p class="muted">Reminders: ${S.alerts ? `${S.lead} min before each act` : 'off'}. ${clashes.size ? `<b style="color:var(--danger)">${clashes.size} acts overlap</b> – marked in red.` : 'No overlaps.'}</p>
+    <div class="btns"><button class="btn" data-action="icsAll">📅 Add all to phone Calendar</button></div>`;
+  let lastDay = null;
+  list.forEach((a,i) => {
+    const dk = festDayKey(a.start);
+    if (dk !== lastDay) { h += `<h3>${festDayLabel(dk)}</h3>`; lastDay = dk; }
+    const c = clashes.has(a.id);
+    const nxt = list[i+1];
+    let note = c ? `<div class="note clash">⚠︎ Overlaps another act in your plan</div>` : '';
+    if (!c && nxt && festDayKey(nxt.start) === dk && nxt.venue !== a.venue && nxt.start - a.end < 15*60000 && nxt.start >= a.end) note = `<div class="note">Only ${rel(nxt.start - a.end)} to get to ${esc(nxt.venue)} next</div>`;
+    h += card(a, {past: a.end < t, clash: c, note});
+  });
+  return h;
+}
+
+function renderMap(){
+  const vs = venues();
+  let h = sampleBanner();
+  if (!MAPIMG) {
+    return h + `<div class="panel"><h2 style="margin-top:4px">Add the festival site map</h2>
+      <p>The map can't be downloaded automatically, so add a picture of it once:</p>
+      <ol class="muted"><li>Find the site map on the Woodford website or in the printed programme.</li><li>Take a screenshot (or photo) of it.</li><li>Tap <b>Choose map picture</b> and pick that screenshot.</li><li>Then tap <b>Place venues</b> and tap where each venue is. You only need to do the ones you care about.</li></ol>
+      <div class="btns"><button class="btn" data-action="pickMap">Choose map picture</button></div></div>`;
+  }
+  const unplaced = vs.filter(v => !PINS[v]);
+  h += `<div class="row"><button class="btn alt sm" data-action="zoomOut">−</button><button class="btn alt sm" data-action="zoomIn">+</button>
+      <button class="btn sm ${MAPSTATE.placing?'warn':''}" data-action="placeToggle" style="flex:3">${MAPSTATE.placing ? 'Done placing' : '📍 Place venues'}</button></div>`;
+  if (MAPSTATE.placing) {
+    h += `<div class="banner">Choose a venue, then tap its spot on the map. Tap again to move it.
+      <select id="placeVenue" style="margin-top:6px">${vs.map(v => `<option ${MAPSTATE.placeVenue===v?'selected':''}>${esc(v)}${PINS[v]?' ✓':''}</option>`).join('')}</select></div>`;
+  }
+  h += `<div id="mapOuter" class="${MAPSTATE.placing?'placing':''}"><div class="mapwrap" id="mapwrap"><div class="mapinner" id="mapinner" style="width:${S.mapZoom*100}%">
+      <img id="mapimg" src="${MAPIMG}" alt="Festival map">
+      ${Object.entries(PINS).filter(([v]) => vs.includes(v) || !PROG.length).map(([v,p]) => `<div class="pin ${MAPSTATE.hl===v?'hl':''}" data-pin="${esc(v)}" style="left:${p.x}%;top:${p.y}%"><span class="lbl">${esc(v)}</span><span class="dot"></span></div>`).join('')}
+    </div></div></div>`;
+  if (MAPSTATE.hl && !PINS[MAPSTATE.hl]) h += `<div class="banner">“${esc(MAPSTATE.hl)}” hasn't been placed on the map yet. Tap <b>Place venues</b> to add it.</div>`;
+  if (unplaced.length && !MAPSTATE.placing) h += `<p class="muted small">${unplaced.length} venue${unplaced.length>1?'s':''} not on the map yet.</p>`;
+  h += `<div class="btns"><button class="btn alt sm" data-action="pickMap">Change map picture</button>${Object.keys(PINS).length ? `<button class="btn alt sm" data-action="clearPins">Remove all pins</button>` : ''}</div>`;
+  return h;
+}
+
+function renderSettings(){
+  const notifState = !('Notification' in window) ? 'unavailable' : Notification.permission;
+  const standalone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  return `
+  <div class="panel"><h2 style="margin-top:4px">Reminders</h2>
+    <label class="toggle">Remind me before acts in my plan<input type="checkbox" id="sAlerts" ${S.alerts?'checked':''}></label>
+    <label class="toggle">Minutes before start<input type="number" id="sLead" min="1" max="240" value="${S.lead}" inputmode="numeric"></label>
+    <label class="toggle">Play a chime<input type="checkbox" id="sSound" ${S.sound?'checked':''}></label>
+    <div class="toggle"><span>Phone notifications<br><span class="muted small">${notifState === 'granted' ? 'Allowed ✓' : notifState === 'denied' ? 'Blocked – change in iPhone Settings › Notifications' : notifState === 'unavailable' ? (standalone ? 'Not supported on this phone' : 'Add this app to your Home Screen first') : 'Not yet allowed'}</span></span>
+      ${notifState === 'default' ? `<button class="btn sm" data-action="notif">Allow</button>` : ''}</div>
+    <p class="muted small"><b>Important:</b> an iPhone web app can only alert you while it is open or was used very recently. For reminders you can rely on with the phone locked in your pocket, use <b>My plan › Add all to phone Calendar</b>: your Calendar app then does the alerting, ${S.lead} minutes before each act. Re-add if you change your plan.</p>
+  </div>
+
+  <div class="panel"><h2 style="margin-top:4px">Programme</h2>
+    <p class="muted small">${PROG.length ? `${PROG.length} listings, ${venues().length} venues.<br>Source: ${esc(META.source||'unknown')}${META.loaded ? ` · loaded ${fmtDay(META.loaded)} ${fmtTime(META.loaded)}` : ''}` : 'Nothing loaded yet.'}</p>
+    <label class="toggle">Replace current programme when importing<input type="checkbox" id="sReplace" checked></label>
+    <div class="btns"><button class="btn" data-action="importFile">Import file…</button><button class="btn alt" data-action="sample">Load sample data</button></div>
+    <details><summary class="muted">Or paste programme text</summary>
+      <textarea id="paste" placeholder="Paste CSV (with a header row) or JSON here"></textarea>
+      <div class="btns"><button class="btn sm" data-action="importPaste">Import pasted text</button></div></details>
+    <details><summary class="muted">What file formats work?</summary><div class="small muted">
+      <p><b>CSV / spreadsheet</b> with a header row. Column names it understands: <i>title</i> (or act, artist, name), <i>venue</i> (or stage, location), <i>date</i> (e.g. 28/12/2026, 2026-12-28 or “Mon 28 Dec”), <i>start</i> and <i>end</i> (e.g. 14:30 or 2:30pm), and optional <i>category</i>, <i>description</i>, <i>image</i> (web address of a photo), <i>url</i>.</p>
+      <p><b>JSON</b>: a list of objects with the same field names, or schema.org “Event” data.</p>
+      <p><b>A saved web page</b> (.html) that contains schema.org event data.</p>
+      <p>Times are always treated as Queensland time.</p></div></details>
+  </div>
+
+  <div class="panel"><h2 style="margin-top:4px">Preview time</h2>
+    <p class="muted small">Pretend it's a different date and time – handy before the festival, to plan a day or test reminders. The clock keeps ticking from the time you pick.</p>
+    <label class="toggle">Use preview time<input type="checkbox" id="sPrev" ${S.previewOn?'checked':''}></label>
+    <input type="datetime-local" id="sPrevAt" value="${toLocalInput(S.previewOn && S.previewAt ? now() : mk(2026,12,28,14,0))}">
+  </div>
+
+  <div class="panel"><h2 style="margin-top:4px">Backup &amp; sharing</h2>
+    <p class="muted small">Save your stars, map pins, map picture and programme to a file – useful before changing phones, or to give your whole plan to a friend (they import it with <b>Import file…</b>).</p>
+    <div class="btns"><button class="btn alt" data-action="backup">Save backup file</button></div>
+    <div class="btns"><button class="btn warn sm" data-action="wipe">Delete everything</button></div>
+  </div>
+
+  <div class="panel small muted"><b>About.</b> An unofficial, personal planner for the Woodford Folk Festival (27 Dec 2026 – 1 Jan 2027). It is not made or endorsed by the festival. Always check the official programme and on-site noticeboards for late changes. Photos, where shown, load from the festival's own website. Everything else is stored only on this device.
+    ${standalone ? '' : '<br><br><b>Install on iPhone/iPad:</b> open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>.'}</div>`;
+}
+
+function render(){
+  renderClock();
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB));
+  const v = $('#view');
+  v.innerHTML = TAB === 'now' ? renderNow() : TAB === 'search' ? renderSearch() : TAB === 'plan' ? renderPlan() : TAB === 'map' ? renderMap() : renderSettings();
+  if (TAB === 'search') { renderResults(); }
+  if (TAB === 'map' && MAPSTATE.hl) requestAnimationFrame(centreOnPin);
+}
+function go(tab){ TAB = tab; history.replaceState(null, '', '#' + tab); window.scrollTo(0,0); render(); }
+
+/* ---------------- sheets ---------------- */
+function openSheet(html){ $('#sheetPanel').innerHTML = `<button class="sheet-close" data-action="close" aria-label="Close">✕</button>` + html; $('#sheet').classList.add('open'); $('#sheetPanel').scrollTop = 0; }
+function closeSheet(){ $('#sheet').classList.remove('open'); }
+function openAct(id){
+  const a = BYID.get(id); if (!a) return;
+  const fav = FAVS.has(id), t = now();
+  const others = PROG.filter(x => x.title === a.title && x.id !== a.id);
+  openSheet(`<h2 style="margin:6px 44px 4px 2px;font-size:21px">${esc(a.title)}</h2>
+    ${a.img ? `<img class="hero" referrerpolicy="no-referrer" src="${esc(a.img)}" alt="" onerror="this.remove()">` : ''}
+    <p style="margin:6px 2px"><b>${fDL.format(a.start)}</b><br>${fmtTime(a.start)} – ${fmtTime(a.end)} ${a.start > t ? `<span class="muted">(starts in ${rel(a.start - t)})</span>` : a.end > t ? '<span class="note live">On now</span>' : '<span class="muted">(finished)</span>'}<br>
+      📍 <a href="#" data-venue="${esc(a.venue)}">${esc(a.venue)}</a>${a.cat ? `<br><span class="ccat">${esc(a.cat)}</span>` : ''}</p>
+    <div class="btns"><button class="btn ${fav?'alt':''}" data-fav="${a.id}">${fav ? '★ In my plan – remove' : '☆ Add to my plan'}</button>
+      <button class="btn alt" data-map="${esc(a.venue)}">🗺 Show on map</button><button class="btn alt" data-ics="${a.id}">📅 Add to Calendar</button>
+      ${a.url ? `<a class="btn alt" href="${esc(a.url)}" target="_blank" rel="noopener">Festival page ↗</a>` : ''}</div>
+    ${a.desc ? `<p class="desc">${esc(a.desc)}</p>` : ''}
+    ${others.length ? `<h3>Also playing</h3>${others.map(x => card(x, {showDay:true})).join('')}` : ''}`);
+}
+function openVenue(v){
+  const list = PROG.filter(a => a.venue === v), t = now();
+  let h = `<h2 style="margin:6px 44px 4px 2px;font-size:21px">📍 ${esc(v)}</h2><div class="btns"><button class="btn alt" data-map="${esc(v)}">🗺 Show on map</button></div>`;
+  let lastDay = null;
+  list.forEach(a => { const dk = festDayKey(a.start); if (dk !== lastDay) { h += `<h3>${festDayLabel(dk)}</h3>`; lastDay = dk; } h += card(a, {past: a.end < t}); });
+  openSheet(h);
+  const nxt = list.find(a => a.end > t);
+  if (nxt) setTimeout(() => { const el = $('#sheetPanel [data-open="' + nxt.id + '"]'); if (el) $('#sheetPanel').scrollTop = el.offsetTop - 120; }, 30);
+}
+function showOnMap(v){ closeSheet(); MAPSTATE.hl = v; MAPSTATE.placing = false; go('map'); }
+function centreOnPin(){
+  const pin = document.querySelector('.pin.hl'), wrap = $('#mapwrap'); if (!pin || !wrap) return;
+  const img = $('#mapimg');
+  const doIt = () => { wrap.scrollLeft = pin.offsetLeft - wrap.clientWidth/2; wrap.scrollTop = pin.offsetTop - wrap.clientHeight/2; };
+  img.complete ? doIt() : img.addEventListener('load', doIt, {once:true});
+}
+
+/* =========================================================================
+   FAVOURITES & REMINDERS
+   ========================================================================= */
+function toggleFav(id){
+  const a = BYID.get(id);
+  if (FAVS.has(id)) { FAVS.delete(id); toast('Removed from your plan'); }
+  else { FAVS.add(id); toast(`Added – reminder ${S.lead} min before`); unlockAudio(); }
+  saveFavs();
+  if ($('#sheet').classList.contains('open') && a) { const keep = $('#sheetPanel').scrollTop; const isAct = $('#sheetPanel [data-ics]'); if (isAct) { openAct(isAct.dataset.ics); $('#sheetPanel').scrollTop = keep; } else { document.querySelectorAll(`#sheetPanel [data-fav="${id}"]`).forEach(b => { b.textContent = FAVS.has(id) ? '★' : '☆'; b.closest('.card')?.classList.toggle('is-fav', FAVS.has(id)); }); } }
+  if (TAB === 'search') renderResults(); else render();
+}
+let actx = null;
+function unlockAudio(){ try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch(e){} }
+function chime(){
+  if (!S.sound || !actx) return;
+  try { const t0 = actx.currentTime; [[880,0],[1175,.22],[1568,.44]].forEach(([f,d]) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0, t0+d); g.gain.linearRampToValueAtTime(.35, t0+d+.02); g.gain.exponentialRampToValueAtTime(.001, t0+d+.6); o.connect(g).connect(actx.destination); o.start(t0+d); o.stop(t0+d+.65); }); } catch(e){}
+}
+function checkReminders(){
+  if (!S.alerts || !FAVS.size) return;
+  const t = now(), prefix = S.previewOn ? 'p:' : 'r:';
+  let changed = false;
+  FAVS.forEach(id => {
+    const a = BYID.get(id); if (!a) return;
+    const key = prefix + id + ':' + a.start;
+    if (FIRED[key]) return;
+    if (t >= a.start - S.lead*60000 && t < a.start + 5*60000) { FIRED[key] = Date.now(); changed = true; fire(a); }
+  });
+  if (changed) { const cut = Date.now() - 14*86400e3; for (const k in FIRED) if (FIRED[k] < cut) delete FIRED[k]; save(K.fired, FIRED); }
+}
+function fire(a){
+  const t = now(), mins = Math.max(0, Math.round((a.start - t)/60000));
+  const when = mins > 0 ? `starts in ${mins} min` : 'starting now';
+  const el = document.createElement('div'); el.className = 'alert';
+  el.innerHTML = `<b>⏰ ${esc(a.title)} ${when}</b>${fmtTime(a.start)} at ${esc(a.venue)}<div class="btns"><button class="btn sm" data-map="${esc(a.venue)}">Show on map</button><button class="btn sm" data-open="${a.id}">Details</button><button class="btn sm" data-action="dismiss">OK</button></div>`;
+  $('#alerts').appendChild(el);
+  chime();
+  if ('Notification' in window && Notification.permission === 'granted') {
+    const title = `${a.title} – ${when}`, opts = {body: `${fmtTime(a.start)} at ${a.venue}`, tag: a.id, icon: 'icon-192.png'};
+    const fallback = () => { try { new Notification(title, opts); } catch(e){} };
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, opts)).catch(fallback); else fallback();
+  }
+}
+
+/* ---------------- Calendar (.ics) export ---------------- */
+function icsDate(ms){ return new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''); }
+function icsEsc(s){ return String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'); }
+function fold(line){ const out = []; while (line.length > 74) { out.push(line.slice(0,74)); line = ' ' + line.slice(74); } out.push(line); return out.join('\r\n'); }
+function buildICS(items){
+  const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Woodford Planner (unofficial)//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Woodford 26/27'];
+  const stamp = icsDate(Date.now());
+  items.forEach(a => {
+    L.push('BEGIN:VEVENT', 'UID:' + a.id + '-' + a.start + '@woodford-planner', 'DTSTAMP:' + stamp, 'DTSTART:' + icsDate(a.start), 'DTEND:' + icsDate(a.end),
+      fold('SUMMARY:' + icsEsc(a.title)), fold('LOCATION:' + icsEsc(a.venue + ', Woodfordia')), fold('DESCRIPTION:' + icsEsc((a.cat ? a.cat + '\n' : '') + (a.desc || '').slice(0,600))));
+    if (a.url) L.push(fold('URL:' + a.url));
+    if (S.alerts) L.push('BEGIN:VALARM','ACTION:DISPLAY',fold('DESCRIPTION:' + icsEsc(a.title + ' at ' + a.venue)),'TRIGGER:-PT' + S.lead + 'M','END:VALARM');
+    L.push('END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.join('\r\n') + '\r\n';
+}
+let pendingFile = null;
+function offerFile(text, name, type, what){
+  pendingFile = new File([text], name, {type});
+  const canShare = navigator.canShare && navigator.canShare({files:[pendingFile]});
+  openSheet(`<h2 style="margin:6px 44px 8px 2px">${what}</h2>
+    ${type === 'text/calendar' ? `<p class="muted small">Tap <b>Open in Calendar</b>, then <b>Add All</b>. If nothing happens, use <b>Share</b> and choose Calendar, or save the file and open it from the Files app.</p>` : `<p class="muted small">Save it to Files, AirDrop it, or send it to a friend.</p>`}
+    <div class="btns">${type === 'text/calendar' ? `<a class="btn" href="data:text/calendar;charset=utf-8,${encodeURIComponent(text)}" target="_blank">Open in Calendar</a>` : ''}
+    ${canShare ? `<button class="btn ${type==='text/calendar'?'alt':''}" data-action="shareFile">Share…</button>` : ''}
+    <button class="btn alt" data-action="downloadFile">Download file</button></div>`);
+}
+function downloadPending(){ const u = URL.createObjectURL(pendingFile); const a = Object.assign(document.createElement('a'), {href:u, download:pendingFile.name}); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+
+/* ---------------- backup ---------------- */
+function makeBackup(){ return JSON.stringify({kind:'wfp-backup', version:1, saved:new Date().toISOString(), programme:PROG, meta:META, favs:[...FAVS], pins:PINS, settings:{lead:S.lead, windowH:S.windowH, alerts:S.alerts, sound:S.sound}, map:MAPIMG}); }
+function restoreBackup(b){
+  if (Array.isArray(b.programme) && b.programme.length) { PROG = b.programme; META = b.meta || {source:'Backup', loaded:Date.now()}; save(K.prog, PROG); save(K.meta, META); reindex(); }
+  if (Array.isArray(b.favs)) { b.favs.forEach(id => FAVS.add(id)); saveFavs(); }
+  if (b.pins) { PINS = Object.assign(PINS, b.pins); save(K.pins, PINS); }
+  if (b.settings) { Object.assign(S, b.settings); saveSettings(); }
+  if (b.map) { MAPIMG = b.map; idbSet('map', MAPIMG); }
+  return `Backup restored: ${PROG.length} listings, ${FAVS.size} starred acts, ${Object.keys(PINS).length} map pins.`;
+}
+
+/* =========================================================================
+   EVENTS
+   ========================================================================= */
+function doImport(text, name){
+  try {
+    const replace = $('#sReplace') ? $('#sReplace').checked : true;
+    const msg = applyImport(parseAny(text, name), name || 'Pasted text', replace);
+    openSheet(`<h2 style="margin:6px 44px 8px 2px">Import done</h2><p>${esc(msg)}</p><div class="btns"><button class="btn" data-tab="now">See what's on</button><button class="btn alt" data-tab="search">Browse</button></div>`);
+    render();
+  } catch(e) { openSheet(`<h2 style="margin:6px 44px 8px 2px">Couldn't import that</h2><p>${esc(e.message || e)}</p>`); }
+}
+
+document.addEventListener('click', e => {
+  unlockAudio();
+  const t = e.target;
+  const fav = t.closest('[data-fav]'); if (fav) { e.preventDefault(); e.stopPropagation(); toggleFav(fav.dataset.fav); return; }
+  const tab = t.closest('[data-tab]'); if (tab) { e.preventDefault(); closeSheet(); go(tab.dataset.tab); return; }
+  const mapb = t.closest('[data-map]'); if (mapb) { e.preventDefault(); mapb.closest('.alert')?.remove(); showOnMap(mapb.dataset.map); return; }
+  const ics = t.closest('[data-ics]'); if (ics) { const a = BYID.get(ics.dataset.ics); if (a) offerFile(buildICS([a]), 'woodford-' + a.title.replace(/\W+/g,'-').slice(0,40) + '.ics', 'text/calendar', 'Add to Calendar'); return; }
+  const pin = t.closest('[data-pin]'); if (pin && !MAPSTATE.placing) { openVenue(pin.dataset.pin); return; }
+  const ven = t.closest('[data-venue]'); if (ven && !t.closest('[data-pin]')) { e.preventDefault(); e.stopPropagation(); openVenue(ven.dataset.venue); return; }
+  const op = t.closest('[data-open]'); if (op) { op.closest('.alert')?.remove(); openAct(op.dataset.open); return; }
+  const day = t.closest('[data-day]'); if (day) { SQ.day = day.dataset.day; SQ.limit = 150; document.querySelectorAll('[data-day]').forEach(b => b.classList.toggle('on', b === day)); renderResults(); return; }
+  const sm = t.closest('[data-smode]'); if (sm) { SQ.mode = sm.dataset.smode; render(); return; }
+  const win = t.closest('[data-win]'); if (win) { S.windowH = +win.dataset.win; saveSettings(); render(); return; }
+  if (t === $('#sheet')) { closeSheet(); return; }
+  if (pin === null && MAPSTATE.placing && t.closest('#mapinner')) { placeAt(e); return; }
+  const act = t.closest('[data-action]'); if (!act) return;
+  e.preventDefault();
+  switch (act.dataset.action) {
+    case 'close': closeSheet(); break;
+    case 'dismiss': act.closest('.alert').remove(); break;
+    case 'sample': loadSample(); closeSheet(); toast('Sample data loaded'); go('now'); break;
+    case 'nowAll': S.nowFavOnly = false; saveSettings(); render(); break;
+    case 'nowFav': S.nowFavOnly = true; saveSettings(); render(); break;
+    case 'previewFirst': { const f = PROG[0].start; const d = fK.format(f).split('-').map(Number); S.previewOn = true; S.previewAt = Math.max(f, mk(d[0],d[1],d[2],14,0)); S.previewReal = Date.now(); saveSettings(); render(); toast('Preview on – switch it off in Settings'); break; }
+    case 'more': SQ.limit += 200; renderResults(); break;
+    case 'icsAll': { const list = [...FAVS].map(id => BYID.get(id)).filter(a => a && a.end > now()).sort((a,b) => a.start - b.start); if (!list.length) { toast('No upcoming acts in your plan'); break; } offerFile(buildICS(list), 'woodford-my-plan.ics', 'text/calendar', `Add ${list.length} acts to Calendar`); break; }
+    case 'shareFile': navigator.share({files:[pendingFile], title:pendingFile.name}).catch(() => {}); break;
+    case 'downloadFile': downloadPending(); break;
+    case 'importFile': $('#fileProg').click(); break;
+    case 'importPaste': doImport($('#paste').value, 'Pasted text'); break;
+    case 'backup': offerFile(makeBackup(), 'woodford-planner-backup.json', 'application/json', 'Backup file ready'); break;
+    case 'wipe': if (confirm('Delete the programme, your stars, map and settings from this phone?')) { localStorage.clear(); idbSet('map', null); location.reload(); } break;
+    case 'notif': if ('Notification' in window) Notification.requestPermission().then(() => render()); break;
+    case 'pickMap': $('#fileMap').click(); break;
+    case 'zoomIn': S.mapZoom = Math.min(5, S.mapZoom * 1.4); saveSettings(); rezoom(); break;
+    case 'zoomOut': S.mapZoom = Math.max(1, S.mapZoom / 1.4); saveSettings(); rezoom(); break;
+    case 'placeToggle': MAPSTATE.placing = !MAPSTATE.placing; if (MAPSTATE.placing && !MAPSTATE.placeVenue) MAPSTATE.placeVenue = venues().find(v => !PINS[v]) || venues()[0] || ''; MAPSTATE.hl = ''; render(); break;
+    case 'clearPins': if (confirm('Remove all venue pins from the map?')) { PINS = {}; save(K.pins, PINS); render(); } break;
+  }
+});
+function rezoom(){
+  const wrap = $('#mapwrap'), inner = $('#mapinner'); if (!wrap) return;
+  const cx = (wrap.scrollLeft + wrap.clientWidth/2) / inner.offsetWidth, cy = (wrap.scrollTop + wrap.clientHeight/2) / inner.offsetHeight;
+  inner.style.width = S.mapZoom*100 + '%';
+  wrap.scrollLeft = cx * inner.offsetWidth - wrap.clientWidth/2; wrap.scrollTop = cy * inner.offsetHeight - wrap.clientHeight/2;
+}
+function placeAt(e){
+  const v = MAPSTATE.placeVenue; if (!v) return;
+  const r = $('#mapinner').getBoundingClientRect();
+  const x = +((e.clientX - r.left) / r.width * 100).toFixed(2), y = +((e.clientY - r.top) / r.height * 100).toFixed(2);
+  PINS[v] = {x, y}; save(K.pins, PINS);
+  const vs = venues(), next = vs.find(n => !PINS[n]);
+  toast(`Placed ${v}`);
+  if (next) MAPSTATE.placeVenue = next;
+  const wrap = $('#mapwrap'), sl = wrap.scrollLeft, st = wrap.scrollTop;
+  render(); $('#mapwrap').scrollLeft = sl; $('#mapwrap').scrollTop = st;
+}
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { SQ.q = e.target.value; SQ.limit = 150; clearTimeout(renderResults._t); renderResults._t = setTimeout(renderResults, 120); }
+});
+document.addEventListener('change', e => {
+  const id = e.target.id, v = e.target.value;
+  if (id === 'svenue') { SQ.venue = v; SQ.limit = 150; renderResults(); }
+  else if (id === 'placeVenue') { MAPSTATE.placeVenue = v.replace(/ ✓$/, ''); }
+  else if (id === 'sAlerts') { S.alerts = e.target.checked; saveSettings(); }
+  else if (id === 'sSound') { S.sound = e.target.checked; saveSettings(); unlockAudio(); chime(); }
+  else if (id === 'sLead') { const n = Math.max(1, Math.min(240, parseInt(v) || 15)); S.lead = n; e.target.value = n; saveSettings(); toast(`Reminders ${n} min before. Re-add your plan to Calendar to update those alarms.`); }
+  else if (id === 'sPrev' || id === 'sPrevAt') {
+    S.previewOn = $('#sPrev').checked; S.previewAt = fromLocalInput($('#sPrevAt').value); S.previewReal = Date.now();
+    if (!S.previewAt) S.previewOn = false;
+    saveSettings(); renderClock(); toast(S.previewOn ? 'Preview time on' : 'Using the real time');
+  }
+  else if (id === 'fileProg' && e.target.files[0]) { const f = e.target.files[0]; f.text().then(txt => doImport(txt, f.name)); e.target.value = ''; }
+  else if (id === 'fileMap' && e.target.files[0]) {
+    const f = e.target.files[0]; e.target.value = '';
+    shrinkImage(f).then(url => { MAPIMG = url; idbSet('map', url); toast('Map saved'); render(); }).catch(() => toast("Couldn't read that picture"));
+  }
+});
+function shrinkImage(file){ // keep big enough to read, small enough to store
+  return new Promise((res, rej) => {
+    const r = new FileReader(); r.onerror = rej;
+    r.onload = () => { const img = new Image(); img.onerror = rej; img.onload = () => {
+      const max = 3000, sc = Math.min(1, max / Math.max(img.width, img.height));
+      if (sc === 1 && file.size < 4e6) return res(r.result);
+      const c = document.createElement('canvas'); c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .85)); }; img.src = r.result; };
+    r.readAsDataURL(file);
+  });
+}
+
+/* ---------------- start-up ---------------- */
+(async function init(){
+  const h = location.hash.slice(1); if (['now','search','plan','map','settings'].includes(h)) TAB = h;
+  MAPIMG = await idbGet('map');
+  render();
+  checkReminders();
+  setInterval(() => { checkReminders(); renderClock(); }, 15000);
+  setInterval(() => { if (TAB === 'now' && !$('#sheet').classList.contains('open')) { const y = scrollY; render(); scrollTo(0, y); } }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkReminders(); if (TAB === 'now') render(); else renderClock(); } });
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
